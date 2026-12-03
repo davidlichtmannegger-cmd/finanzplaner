@@ -83,6 +83,12 @@ export function localBackend({ storage = globalThis.localStorage, now = () => ne
       data.profile = { ...data.profile, ...patch, settings: { ...data.profile.settings, ...(patch.settings || {}) } };
       return commit();
     },
+    // Arthur-Dokumente gibt es nur in der Cloud
+    watchArthur: (name, cb) => {
+      cb(null);
+      return () => {};
+    },
+    writeArthur: () => Promise.resolve(),
     exportAll: () => structuredClone(data)
   };
 }
@@ -151,6 +157,9 @@ export async function cloudBackend({ db, uid, seed }) {
       const snap = await fs.getDoc(ref(col, id));
       return snap.exists() ? { ...snap.data(), id: snap.id } : null;
     },
+    // users/<uid>/arthur/<name>: status schreibt Arthur (PC), finanzen schreibt diese App
+    watchArthur: (name, cb) => fs.onSnapshot(fs.doc(db, 'users', uid, 'arthur', name), (snap) => cb(snap.exists() ? snap.data() : null), () => cb(null)),
+    writeArthur: (name, value) => fs.setDoc(fs.doc(db, 'users', uid, 'arthur', name), value),
     close: () => unsubs.forEach((u) => u()),
     exportAll: () => structuredClone(state)
   };

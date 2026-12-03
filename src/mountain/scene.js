@@ -3,7 +3,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { positionAt, dayPhase, sunAngle } from '../logic/mountain.js';
 import { createWeatherFx, makeTrees, decorateClimber, SEASON_GROUND, SNOW_LINE } from './effects.js';
 
-const NEON = 0x39ff88;
+const NEON = 0xa78bfa;
 const GOLD = 0xc9a24a;
 
 const SKY = {
@@ -62,7 +62,7 @@ function spiralPoint(p, radius, t) {
   return new THREE.Vector3(p.x + Math.cos(a) * rr, y + 0.12, p.z + Math.sin(a) * rr);
 }
 
-function makeLabel(text, color = '#eef4f0') {
+function makeLabel(text, color = '#F4F4F5') {
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
   const font = '600 44px Inter, system-ui, sans-serif';

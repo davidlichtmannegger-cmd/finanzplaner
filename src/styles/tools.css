@@ -55,7 +55,7 @@
 }
 .cal-c.empty { background: none; cursor: default; }
 .cal-c.today { border-color: var(--neon); color: var(--neon); }
-.cal-c.sel { background: var(--neon-dim); border-color: rgba(57, 255, 136, 0.5); }
+.cal-c.sel { background: var(--neon-dim); border-color: rgba(167, 139, 250, 0.5); }
 .dots { display: flex; gap: 2px; min-height: 5px; }
 .dots i, .cal-legend i, .dot { width: 5px; height: 5px; border-radius: 50%; display: inline-block; }
 .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
@@ -75,7 +75,7 @@
 .wish-row { display: grid; grid-template-columns: 1fr 1.6fr; gap: 8px; }
 .wish-list { display: flex; flex-direction: column; gap: 10px; }
 .wish { padding: 14px; border-radius: 18px; border: 1px solid var(--line); background: var(--surface2); }
-.wish.free { border-color: rgba(57, 255, 136, 0.45); }
+.wish.free { border-color: rgba(167, 139, 250, 0.45); }
 .wish-top { display: flex; justify-content: space-between; gap: 10px; font-size: 15px; }
 .wish-link { font-size: 12px; color: var(--neon); }
 .lock { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; font-size: 13px; color: var(--muted); }

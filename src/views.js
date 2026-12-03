@@ -1,5 +1,6 @@
 import { esc, euro, shortDate, weekdayDate, monthLabel, headerDate, goalDateLabel, inDays, workMinutes } from './ui/format.js';
 import { toolsRow, monthlyCheckCard, roundUpCard } from './tool-views.js';
+import { arthurCard, greeting } from './arthur.js';
 
 const RING = 2 * Math.PI * 40;
 
@@ -47,7 +48,7 @@ const goalThumb = (g, n, pct) =>
 
 const initials = (s) => esc((s || '?').replace(/[^\p{L}\p{N}]/gu, '').slice(0, 2).toUpperCase() || '?');
 
-export function overview(snap, d, { now = new Date() } = {}) {
+export function overview(snap, d, { now = new Date(), arthur = null } = {}) {
   const g = d.nextGoal;
   const pct = g ? Math.round(g.fortschritt * 100) : 0;
   const gold = g && g.fortschritt >= 0.9;
@@ -69,7 +70,8 @@ export function overview(snap, d, { now = new Date() } = {}) {
     `<div class="card stat"><div class="label">${label}</div><div class="num" ${accent ? 'style="color:var(--neon)"' : ''}>${value}</div><div class="hint">${hint}</div></div>`;
   return `
     <div class="sub" style="margin:0">${esc(headerDate(now))}</div>
-    <h1>Hey ${esc(snap.profile?.name || 'David')}</h1>
+    <h1>${greeting(now.getHours())}, Sir</h1>
+    ${arthurCard(arthur, now.getTime())}
     ${d.pending.map(confirmCard).join('')}
     ${d.monthlyCheck ? monthlyCheckCard(d) : ''}
     <div class="card hero">

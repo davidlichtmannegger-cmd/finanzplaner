@@ -1,4 +1,4 @@
-const COLORS = ['#39ff88', '#c9a24a', '#eef4f0', '#1fd17a'];
+const COLORS = ['#A78BFA', '#c9a24a', '#F4F4F5', '#8B5CF6'];
 
 export function createFx({ canvas, host, reduceMotion, soundsOn }) {
   const ctx = canvas.getContext('2d');

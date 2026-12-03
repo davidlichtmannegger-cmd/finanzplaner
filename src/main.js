@@ -24,6 +24,7 @@ import { today, ymd } from './logic/dates.js';
 import { XP, ROASTS, PRAISE, randomOf, impulseDelayDays } from './logic/rewards.js';
 import { createFx } from './ui/fx.js';
 import * as views from './views.js';
+import { financeSummary, arthurCard } from './arthur.js';
 
 const $ = (selector) => document.querySelector(selector);
 const pagesEl = $('#pages');
@@ -34,6 +35,9 @@ const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 let backend = null;
 let unsubscribe = null;
+let unwatchArthur = null;
+let arthurStatus = null;
+let lastSummary = '';
 let snap = null;
 let derived = null;
 let user = null;
@@ -193,7 +197,8 @@ function animate(root, key, force = false) {
 function render() {
   if (!snap?.ready || !snap.profile) return;
   derived = derive(snap, today(), { hour: new Date().getHours(), visitedGoals: visitedGoals() });
-  const ctx = { mode: backend.mode, user, syncPending: snap.syncPending };
+  publishFinance();
+  const ctx = { mode: backend.mode, user, syncPending: snap.syncPending, arthur: arthurStatus };
   for (const [name, sel] of PAGES) {
     const el = $(sel);
     const top = el.scrollTop;
@@ -211,6 +216,24 @@ function render() {
   mountain.setActive(nav.current === 2 && !document.hidden);
 }
 
+// Arthur (PC) liest diese Zusammenfassung; geschrieben wird nur, wenn sich etwas geändert hat.
+function publishFinance() {
+  if (backend.mode !== 'cloud') return;
+  const summary = financeSummary(derived, new Date().toISOString());
+  const key = JSON.stringify({ ...summary, stand: null });
+  if (key === lastSummary) return;
+  lastSummary = key;
+  backend.writeArthur('finanzen', summary).catch(() => {
+    lastSummary = '';
+  });
+}
+
+function refreshArthurCard() {
+  const el = $('#arthur-card');
+  if (el) el.outerHTML = arthurCard(arthurStatus, Date.now());
+}
+setInterval(refreshArthurCard, 30000);
+
 async function autoBook() {
   if (booking) return;
   const due = dueBookings(snap.savingsRules, snap.ledger, snap.profile.startDatum, today());
@@ -226,8 +249,19 @@ async function autoBook() {
 
 function attach(next) {
   unsubscribe?.();
+  unwatchArthur?.();
   backend?.close?.();
   backend = next;
+  lastSummary = '';
+  arthurStatus = null;
+  unwatchArthur = backend.watchArthur('status', (status) => {
+    arthurStatus = status;
+    refreshArthurCard();
+  });
+  // Testmodus: ?lokal&demo zeigt einen Beispielstand von Arthur
+  if (backend.mode === 'local' && new URLSearchParams(location.search).has('demo')) {
+    arthurStatus = { zeit: new Date().toISOString(), arbeit: { woche: '2026-KW49', gesamt: '?', offen: ['Mo: Baustelle fehlt', 'Di: Baustelle fehlt'] }, kosten: { heuteEur: 0.05, guthabenEur: 9.42 }, sprache: true };
+  }
   painted.clear();
   lastLevel = null;
   unsubscribe = backend.subscribe((s) => {
