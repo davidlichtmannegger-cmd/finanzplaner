@@ -15,8 +15,8 @@ export function financeSummary(d, nowIso) {
     gespart: Math.round((d.balance || 0) * 100) / 100,
     naechstesZiel: g ? { name: g.name, kosten: g.kosten, fortschritt: Math.round(g.fortschritt * 1000) / 1000, termin: g.datum || null } : null,
     naechsterZahltag: p ? { datum: p.datum, name: p.name || 'Zahltag', betrag: p.betrag } : null,
-    level: d.level?.level ?? null,
-    streak: d.streak ?? 0
+    level: null,
+    streak: 0
   };
 }
 
@@ -47,5 +47,19 @@ export function arthurCard(status, nowMs = Date.now()) {
     ${k ? row('KI-Kosten heute', euro(k.heuteEur, { cents: true })) : ''}
     ${k && Number.isFinite(k.guthabenEur) ? row('KI-Guthaben', euro(k.guthabenEur, { cents: true })) : ''}
     ${online ? row('Sprache', status.sprache ? 'hört zu' : 'aus') : ''}
+  </div>`;
+}
+
+// Finanzen nur lesen: Karte aus der Zusammenfassung
+export function financeCard(d, shortDate) {
+  if (!d) return `<div class="card"><div class="label">Finanzen</div><p class="hint" style="margin:6px 0 0">Noch keine Finanzdaten.</p></div>`;
+  const g = d.nextGoal;
+  const p = d.nextPayday;
+  const pct = g ? Math.round((g.fortschritt || 0) * 100) : 0;
+  return `<div class="card">
+    <div class="label">Finanzen</div>
+    ${row('Im Spar-Topf', euro(d.balance, { cents: true }))}
+    ${g ? row(esc(g.name), euro(g.kosten)) + `<div class="bar" role="img" aria-label="${pct} Prozent"><i style="width:${Math.max(2, pct)}%"></i></div><div class="hint" style="margin:6px 0 0">${g.datum ? esc(shortDate(g.datum)) : 'ohne absehbaren Termin'}</div>` : ''}
+    ${p ? row('Nächster Zahltag', `${esc(shortDate(p.datum))} · ${euro(p.betrag)}`) : ''}
   </div>`;
 }

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { planGoals, planReserve, potBalance, dueBookings, nextOccurrence, upcoming, monthlySum } from '../src/logic/schedule.js';
 import { monthlyDates, dateInMonth, daysBetween } from '../src/logic/dates.js';
-import { defaultData } from '../src/data/defaults.js';
+import { defaultData } from './defaults.js';
 
 const TABLE = {
   'goal-ps5': '2026-12-28',

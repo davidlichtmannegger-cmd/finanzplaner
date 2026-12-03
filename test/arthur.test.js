@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { financeSummary, isOnline, sinceText, arthurCard, greeting, ONLINE_MS } from '../src/arthur.js';
 
 test('Zusammenfassung enthält nur Zahlen, Texte und null', () => {
-  const s = financeSummary({ balance: 485.004, nextGoal: { name: 'PS5', kosten: 1000, fortschritt: 0.48512, datum: '2026-12-28' }, nextPayday: { datum: '2026-12-15', betrag: 500 }, level: { level: 3 }, streak: 4 }, '2026-12-03T10:00:00Z');
+  const s = financeSummary({ balance: 485.004, nextGoal: { name: 'PS5', kosten: 1000, fortschritt: 0.48512, datum: '2026-12-28' }, nextPayday: { datum: '2026-12-15', betrag: 500 } }, '2026-12-03T10:00:00Z');
   assert.deepEqual(s.naechstesZiel, { name: 'PS5', kosten: 1000, fortschritt: 0.485, termin: '2026-12-28' });
   assert.equal(s.gespart, 485);
   assert.equal(s.naechsterZahltag.name, 'Zahltag');
