@@ -5,6 +5,7 @@ import { SETTINGS, SILENCE, listener, resample, wav, toBase64, RATE } from './au
 
 const RING_MAX_MS = 60000; // so lange darf ein Anruf klingeln
 const GAP_WAIT_MS = 1500; // so lange wird auf ein fehlendes Sprachstück gewartet
+const NO_ANSWER_MS = 45000; // so lange darf Arthur auf einen Satz schweigen, bevor die App es meldet
 
 export function createCall({ cloud, onState }) {
   const hear = listener();
@@ -26,6 +27,7 @@ export function createCall({ cloud, onState }) {
   let caption = '';
   let listening = false; // Arthur hat zu Ende gesprochen
   let unsubs = [];
+  let silenceTimer = null;
 
   const set = (next, extra = {}) => {
     state = next;
@@ -56,7 +58,14 @@ export function createCall({ cloud, onState }) {
       set(state);
       return pump();
     }
-    if (!item.audio) return pump();
+    if (!item.audio) {
+      // „verbinde“: Arthur lädt noch seine Stimme
+      if (item.art === 'verbinde') {
+        caption = item.text || caption;
+        set(state);
+      }
+      return pump();
+    }
     playing = true;
     listening = false;
     caption = item.text || caption;
@@ -82,6 +91,7 @@ export function createCall({ cloud, onState }) {
   function onTurn(item) {
     // Stücke aus alten Runden (abgebrochene Antworten) werden nicht mehr gespielt
     if (item.auf !== round) return;
+    clearTimeout(silenceTimer);
     queue.set(item.n, item);
     pump();
   }
@@ -124,6 +134,11 @@ export function createCall({ cloud, onState }) {
     try {
       const audio = toBase64(wav(resample(samples, ctx.sampleRate, RATE)));
       round = await cloud.sendTurn(audio);
+      // Kommt keine Antwort, soll es nicht stumm weiterlaufen
+      clearTimeout(silenceTimer);
+      silenceTimer = setTimeout(() => {
+        if (state === 'live' && !queue.size && !playing && !listening) set(state, { error: 'Arthur antwortet nicht. Ist der PC noch an? Legen Sie auf und rufen Sie neu an.' });
+      }, NO_ANSWER_MS);
       queue = new Map();
       nextN = 1;
       listening = false;
@@ -155,6 +170,7 @@ export function createCall({ cloud, onState }) {
   function finish(error) {
     unsubs.forEach((u) => u());
     unsubs = [];
+    clearTimeout(silenceTimer);
     clearTimeout(waiting);
     waiting = null;
     stopPlaying();
@@ -170,7 +186,11 @@ export function createCall({ cloud, onState }) {
   }
 
   const stopWatching = cloud.watchCall((doc) => {
-    if (!doc) return;
+    // Der Anruf wurde auf dem PC gelöscht (Neustart, Aufräumen): nicht im Anruf-Bildschirm hängen bleiben
+    if (!doc) {
+      if (state === 'live' || state === 'connecting') finish('Der Anruf wurde vom PC beendet.');
+      return;
+    }
     const fresh = Date.now() - (doc.seit || 0) < RING_MAX_MS;
     if (doc.status === 'klingelt' && state === 'idle' && fresh && doc.id !== handled) {
       handled = doc.id;
