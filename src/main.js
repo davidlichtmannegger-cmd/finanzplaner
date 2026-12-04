@@ -3,7 +3,7 @@ import './styles/arthur.css';
 import { connectFirebase, isConfigured } from './firebase.js';
 import { createAuth, authMessage } from './auth.js';
 import { createCloud, createDemo } from './data/cloud.js';
-import { createCall } from './call.js';
+import { createCall, voiceSettings } from './call.js';
 import { enablePush, pushSupported } from './push.js';
 import { financeFromSnapshot } from './finanz.js';
 import { financeSummary, arthurCard } from './arthur.js';
@@ -55,7 +55,7 @@ $('#scrim').addEventListener('click', sheet.close);
 function render() {
   $('#page-overview').innerHTML = pages.overviewPage({ arthur, finance });
   $('#page-work').innerHTML = pages.workPage({ weeks: weeks.list, loading: weeks.loading, error: weeks.error });
-  $('#page-more').innerHTML = pages.morePage({ arthur, user, mode: cloud?.mode, pushState });
+  $('#page-more').innerHTML = pages.morePage({ arthur, user, mode: cloud?.mode, pushState, voice: voiceSettings() });
   renderChat();
 }
 
@@ -215,6 +215,12 @@ $('#page-more').addEventListener('click', async (e) => {
     if (err) err.textContent = error.message;
     else toast(error.message);
   }
+});
+
+// Lautstärke und Tempo: sofort speichern, ohne die Seite neu zu zeichnen (sonst springt der Regler)
+$('#page-more').addEventListener('input', (e) => {
+  if (e.target.id === 'set-volume') localStorage.setItem('arthur.volume', e.target.value);
+  if (e.target.id === 'set-tempo') localStorage.setItem('arthur.tempo', e.target.value);
 });
 
 // ---------- Anruf ----------

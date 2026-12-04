@@ -1,7 +1,15 @@
 // Anruf mit Arthur. Das Handy nimmt auf (Mikrofon, Satzerkennung) und schickt jeden Satz als kleines WAV über Firestore
 // an den PC; Arthurs Antwort kommt als Sprachstücke zurück und wird der Reihe nach abgespielt.
 // Wer dazwischenredet, stoppt Arthur: der PC bricht seine Antwort ab, sobald der neue Satz ankommt.
-import { SETTINGS, SILENCE, listener, resample, wav, toBase64, RATE } from './audio.js';
+import { SETTINGS, SILENCE, listener, loudness, resample, wav, toBase64, RATE } from './audio.js';
+
+const MIC_CHECK_MS = 20000; // so lange darf das Mikrofon völlig still bleiben, bevor die App es meldet
+
+// Lautstärke und Tempo stellt David auf der Seite „Mehr“ ein
+export const voiceSettings = () => ({
+  volume: Math.min(1, Math.max(0.1, Number(localStorage.getItem('arthur.volume')) || 1)),
+  tempo: Math.min(1.4, Math.max(0.7, Number(localStorage.getItem('arthur.tempo')) || 1))
+});
 
 const RING_MAX_MS = 60000; // so lange darf ein Anruf klingeln
 const GAP_WAIT_MS = 1500; // so lange wird auf ein fehlendes Sprachstück gewartet
@@ -28,6 +36,8 @@ export function createCall({ cloud, onState }) {
   let listening = false; // Arthur hat zu Ende gesprochen
   let unsubs = [];
   let silenceTimer = null;
+  let micTimer = null;
+  let maxLevel = 0;
 
   const set = (next, extra = {}) => {
     state = next;
@@ -74,7 +84,12 @@ export function createCall({ cloud, onState }) {
       playing = false;
       pump();
     };
+    const { volume, tempo } = voiceSettings();
+    tone.volume = volume;
+    tone.playbackRate = tempo;
+    tone.preservesPitch = true;
     tone.src = `data:audio/wav;base64,${item.audio}`;
+    tone.playbackRate = tempo; // manche Browser setzen es beim Laden zurück
     tone.play().catch(() => {
       playing = false;
       pump();
@@ -112,6 +127,7 @@ export function createCall({ cloud, onState }) {
 
   function onBlock(data) {
     if (state !== 'live') return;
+    maxLevel = Math.max(maxLevel, loudness(data));
     // Arthur spricht: nur der Unterbrecher lauscht
     if (playing || queue.size) {
       interrupter.block(data);
@@ -165,12 +181,19 @@ export function createCall({ cloud, onState }) {
     queue = new Map();
     unsubs.push(cloud.watchTurns(onTurn));
     set('live');
+    // Bleibt das Mikrofon völlig still, ist es vermutlich stumm geschaltet oder das falsche
+    maxLevel = 0;
+    clearTimeout(micTimer);
+    micTimer = setTimeout(() => {
+      if (state === 'live' && maxLevel < 0.004) set(state, { error: 'Ich höre nichts, Sir. Ist das Mikrofon stumm geschaltet?' });
+    }, MIC_CHECK_MS);
   }
 
   function finish(error) {
     unsubs.forEach((u) => u());
     unsubs = [];
     clearTimeout(silenceTimer);
+    clearTimeout(micTimer);
     clearTimeout(waiting);
     waiting = null;
     stopPlaying();

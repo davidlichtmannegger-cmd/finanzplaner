@@ -71,7 +71,7 @@ export function daySheet(tag) {
 
 const KEYS = [['home', 'Home'], ['zurueck', 'Zurück'], ['pause', 'Pause'], ['leiser', 'Leiser'], ['lauter', 'Lauter'], ['stumm', 'Stumm']];
 
-export function morePage({ arthur, user, mode, pushState }) {
+export function morePage({ arthur, user, mode, pushState, voice = { volume: 1, tempo: 1 } }) {
   const online = isOnline(arthur);
   return `<h1>Mehr</h1>
     <h2>Anrufe</h2>
@@ -79,6 +79,12 @@ export function morePage({ arthur, user, mode, pushState }) {
       <p class="hint" style="margin-top:0">Damit Arthur Sie anrufen kann, muss dieses Handy Benachrichtigungen erlauben. Am iPhone geht das nur, wenn die App zum Home-Bildschirm hinzugefügt ist.</p>
       <div class="row"><button class="cta" data-push>${pushState === 'on' ? 'Benachrichtigungen sind an' : 'Benachrichtigungen einschalten'}</button><button class="ghost" data-testcall ${online ? '' : 'disabled'}>Testanruf von Arthur</button></div>
       <div class="form-error" id="more-error" role="alert"></div>
+    </div>
+    <h2>Stimme im Anruf</h2>
+    <div class="card">
+      <label class="field">Lautstärke<input type="range" min="0.1" max="1" step="0.05" id="set-volume" value="${esc(String(voice.volume))}"></label>
+      <label class="field">Sprechtempo<input type="range" min="0.7" max="1.4" step="0.05" id="set-tempo" value="${esc(String(voice.tempo))}"></label>
+      <p class="hint" style="margin:0">Gilt ab dem nächsten gesprochenen Satz.</p>
     </div>
     <h2>Fernseher</h2>
     <div class="card"><div class="row">${KEYS.map(([k, l]) => `<button class="ghost" data-key="${k}" ${online ? '' : 'disabled'}>${l}</button>`).join('')}</div>
